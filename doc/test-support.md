@@ -1,6 +1,6 @@
 # Para test support
 
-Configure the [local repository](../README.md#try-para-locally) and add `testImplementation 'cz.auderis.para:para-test:1.0.0'` to a Java 25 project.
+Configure [Maven Central](../README.md#use-para-from-maven-central) and add `testImplementation 'cz.auderis.para:para-test:1.0.1'` to a Java 25 project.
 All packages below start with `cz.auderis.para.test`.
 The artifact declares no runtime dependencies.
 The adapters are tested with Jupiter 6.1.3 and Spring 7.1.0.

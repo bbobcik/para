@@ -52,21 +52,9 @@ The [enum guide](doc/enum-coding.md) covers separate JSON and database mappings,
 | Run integration tests as part of Gradle’s `check` task | [`para-gradle-plugins`](doc/gradle-plugins.md#integration-tests) |
 | Share synthetic certificates between test projects | [`para-gradle-pki`](doc/gradle-plugins.md#synthetic-certificates) |
 
-## Try Para locally
+## Use Para from Maven Central
 
-With JDK 25 installed, run the Gradle wrapper from the root of this checkout.
-On Windows, use `.\gradlew.bat` in place of `./gradlew`.
-
-```sh
-./gradlew build
-./gradlew stageCandidate
-```
-
-The first command builds and tests Para.
-The second writes a local Maven repository under `build/release/repository` in this checkout.
-It does not upload anything.
-
-To try the enum example, create a Java project alongside the `para` directory and use this `build.gradle`.
+To try the enum example in a Java 25 application, use this `build.gradle`.
 
 ```groovy
 plugins {
@@ -74,23 +62,34 @@ plugins {
 }
 
 repositories {
-    maven { url = uri('../para/build/release/repository') }
     mavenCentral()
 }
 
 dependencies {
-    compileOnly 'cz.auderis.para:para-core:1.0.0'
-    annotationProcessor 'cz.auderis.para:para-enum-processor:1.0.0'
+    compileOnly 'cz.auderis.para:para-core:1.0.1'
+    annotationProcessor 'cz.auderis.para:para-enum-processor:1.0.1'
 }
 ```
 
 Save the enum as `src/main/java/example/OrderState.java` and run `compileJava` in the consuming project.
 You can inspect `OrderStateCodec.java` under `build/generated/sources/annotationProcessor/java/main/example/`.
+
+For a library that exposes annotated enums, apply `java-library` and use `compileOnlyApi` for `para-core`.
+This lets tests and downstream compilers read the annotations without adding Para to the runtime classpath.
+See the [enum guide](doc/enum-coding.md#set-up-the-processor) for strict compilation and test dependencies.
 For a working example that also uses tests and plugins, explore the [standalone consumer](tools/release/consumer/).
+
+## Try Para locally
+
+To test unreleased changes, run `./gradlew build stageCandidate` from this checkout with JDK 25.
+On Windows, use `.\gradlew.bat` in place of `./gradlew`.
+This creates a local Maven repository without uploading anything.
+In a sibling project, add `maven { url = uri('../para/build/release/repository') }` before `mavenCentral()` and use the version from [gradle.properties](gradle.properties) for all Para dependencies and plugins.
+For plugins, add the repository under [pluginManagement](doc/gradle-plugins.md#resolve-the-plugins).
 
 ## Core utilities
 
-Use `implementation 'cz.auderis.para:para-core:1.0.0'` instead of `compileOnly` when calling these utilities at runtime.
+Use `implementation 'cz.auderis.para:para-core:1.0.1'` instead of `compileOnly` when calling these utilities at runtime.
 
 - [`CleanupStack`](libs/para-core/src/main/java/cz/auderis/para/cleanup/CleanupStack.java) closes resources and runs deferred actions in reverse order, collecting failures as it goes.
 - [`MapCollectors`](libs/para-core/src/main/java/cz/auderis/para/collect/MapCollectors.java) builds indexes and enum maps from streams, with explicit handling for duplicate keys.
@@ -98,7 +97,7 @@ Use `implementation 'cz.auderis.para:para-core:1.0.0'` instead of `compileOnly` 
 
 ## Spring clock
 
-Add `implementation 'cz.auderis.para:para-spring:1.0.0'` and register [`ParaClockConfiguration`](libs/para-spring/src/main/java/cz/auderis/para/spring/ParaClockConfiguration.java) after your application’s clock definitions.
+Add `implementation 'cz.auderis.para:para-spring:1.0.1'` and register [`ParaClockConfiguration`](libs/para-spring/src/main/java/cz/auderis/para/spring/ParaClockConfiguration.java) after your application’s clock definitions.
 If no `Clock` bean exists, Para supplies one using `para.clock.zone`, which defaults to UTC.
 For tests, [`para-test`](doc/test-support.md#spring-scheduling) provides a clock you can advance yourself.
 
