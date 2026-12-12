@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+# Windows entry points
+gradlew.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Source and documentation diffs
+*.java text diff=java
+*.groovy text diff=java
+*.gradle text diff=java
+*.md text diff=markdown
+*.html text diff=html
+
+gradle/wrapper/gradle-wrapper.jar binary

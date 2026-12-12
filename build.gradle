@@ -1,0 +1,41 @@
+plugins {
+    id 'base'
+}
+
+def releaseVersion = version.toString()
+def releaseDirectory = layout.buildDirectory.dir('release')
+def repository = releaseDirectory.get().dir('repository').asFile
+def consumer = layout.projectDirectory.dir('tools/release/consumer')
+def commit = providers.gradleProperty('releaseCommit').orElse('local')
+def modules = subprojects.collect { it.path }
+
+tasks.register('resetCandidateRepository', Delete) {
+    delete releaseDirectory
+}
+
+tasks.register('stageCandidate') {
+    dependsOn modules.collect { "${it}:publishAllPublicationsToCandidateRepository" }
+}
+
+['metadata', 'pom'].each { mode ->
+    tasks.register("verifyConsumer${mode.capitalize()}", JavaExec) {
+        dependsOn 'stageCandidate'
+        if (mode == 'pom') {
+            mustRunAfter 'verifyConsumerMetadata'
+        }
+        classpath = files('gradle/wrapper/gradle-wrapper.jar')
+        mainClass = 'org.gradle.wrapper.GradleWrapperMain'
+        jvmArgs '--enable-native-access=ALL-UNNAMED'
+        args '-p', consumer.asFile, 'clean', 'check', '--no-build-cache', '--max-workers=2',
+                "-PparaVersion=${releaseVersion}", "-PparaRepo=${repository}", "-Presolution=${mode}"
+    }
+}
+
+tasks.register('verifyReleaseReadiness', Exec) {
+    group = 'verification'
+    description = 'Checks the release version, builds, tests published consumers and freezes the Maven candidate.'
+    dependsOn modules.collect { "${it}:build" }
+    dependsOn 'verifyConsumerMetadata', 'verifyConsumerPom'
+    executable = new File(System.getProperty('java.home'), 'bin/java')
+    args 'tools/release/Candidate.java', 'freeze', releaseDirectory.get().asFile, releaseVersion, commit.get()
+}

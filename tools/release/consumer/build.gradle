@@ -1,0 +1,20 @@
+plugins {
+    id 'cz.auderis.para.integration-tests'
+    id 'cz.auderis.para.pki-fixtures'
+}
+
+dependencies {
+    implementation "cz.auderis.para:para-core:${paraVersion}"
+    annotationProcessor "cz.auderis.para:para-enum-processor:${paraVersion}"
+    testImplementation "cz.auderis.para:para-test:${paraVersion}"
+    testImplementation "cz.auderis.para:para-spring:${paraVersion}"
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.assertj.core
+    testRuntimeOnly libs.junit.platform.launcher
+    pkiTestFixtures project(path: ':test-ca', configuration: 'pkiFixtures')
+}
+
+tasks.named('integrationTest', Test) {
+    filter { includeTestsMatching 'example.PublishedTest' }
+}

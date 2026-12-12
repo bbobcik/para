@@ -1,0 +1,53 @@
+plugins {
+    id 'para.java'
+    id 'maven-publish'
+}
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing.repositories.maven {
+    name = 'candidate'
+    url = rootProject.layout.buildDirectory.dir('release/repository')
+}
+
+tasks.withType(PublishToMavenRepository).configureEach {
+    if (name.endsWith('ToCandidateRepository')) {
+        dependsOn ':resetCandidateRepository'
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
+
+publishing.publications.withType(MavenPublication).configureEach {
+    pom {
+        name.convention(project.name)
+        description.convention(providers.provider { project.description })
+        url = 'https://github.com/bbobcik/para'
+        developers {
+            developer {
+                id = 'bbobcik'
+                name = 'Boleslav Bobcik'
+                organization = 'Auderis'
+            }
+        }
+        scm {
+            url = 'https://github.com/bbobcik/para'
+            connection = 'scm:git:https://github.com/bbobcik/para.git'
+            developerConnection = 'scm:git:ssh://git@github.com/bbobcik/para.git'
+        }
+        licenses {
+            license {
+                name = 'Apache License, Version 2.0'
+                url = 'https://www.apache.org/licenses/LICENSE-2.0'
+                distribution = 'repo'
+            }
+        }
+    }
+}

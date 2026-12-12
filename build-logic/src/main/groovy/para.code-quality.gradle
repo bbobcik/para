@@ -1,0 +1,42 @@
+// Source checks that `check` runs on every Java module: Checkstyle with config/checkstyle/checkstyle.xml,
+// Error Prone on every compilation, and NullAway in JSpecify mode on main sources. Every finding fails the build.
+
+import net.ltgt.gradle.errorprone.CheckSeverity
+
+plugins {
+    id 'java'
+    id 'checkstyle'
+    id 'net.ltgt.errorprone'
+}
+
+def catalog = extensions.getByType(VersionCatalogsExtension).named('libs')
+
+checkstyle {
+    toolVersion = catalog.findVersion('checkstyle').get().requiredVersion
+    maxWarnings = 0
+}
+
+// Generated sources follow their generator's style; the checks cover hand-written code.
+tasks.withType(Checkstyle).configureEach {
+    exclude { element -> element.file.path.replace('\\', '/').contains('/build/generated/') }
+}
+
+dependencies {
+    errorprone catalog.findLibrary('errorprone-core').get()
+    errorprone catalog.findLibrary('nullaway').get()
+    compileOnly catalog.findLibrary('jspecify').get()
+    testCompileOnly catalog.findLibrary('jspecify').get()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Para does not define a Java serialization format for exceptions.
+    options.compilerArgs.addAll(['-Xlint:all,-processing,-serial', '-Werror'])
+    options.errorprone {
+        disableWarningsInGeneratedCode = true
+        excludedPaths = '.*/build/generated/.*'
+        error('DefaultLocale', 'StringCaseLocaleUsage', 'JavaTimeDefaultTimeZone')
+        option('NullAway:AnnotatedPackages', 'cz.auderis.para')
+        option('NullAway:JSpecifyMode', 'true')
+        check('NullAway', name == 'compileJava' ? CheckSeverity.ERROR : CheckSeverity.OFF)
+    }
+}

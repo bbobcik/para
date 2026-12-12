@@ -1,0 +1,5 @@
+plugins {
+    id 'para.library'
+}
+
+description = 'Framework-independent utilities and enum coding annotations.'

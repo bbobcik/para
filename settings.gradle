@@ -1,0 +1,26 @@
+pluginManagement {
+    includeBuild('build-logic')
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'para'
+
+['para-core', 'para-test', 'para-spring', 'para-enum-processor'].each { module ->
+    include module
+    project(":${module}").projectDir = file("libs/${module}")
+}
+
+['para-gradle-plugins', 'para-gradle-pki'].each { module ->
+    include module
+    project(":${module}").projectDir = file("plugins/${module}")
+}

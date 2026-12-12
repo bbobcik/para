@@ -1,0 +1,51 @@
+pluginManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = uri(providers.gradleProperty('paraRepo').get())
+                    if (providers.gradleProperty('resolution').get() == 'pom') {
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+            }
+            filter { includeGroupByRegex 'cz[.]auderis[.]para([.].*)?' }
+        }
+        mavenCentral()
+    }
+    plugins {
+        def versionNumber = providers.gradleProperty('paraVersion').get()
+        id 'cz.auderis.para.integration-tests' version versionNumber
+        id 'cz.auderis.para.pki' version versionNumber
+        id 'cz.auderis.para.pki-fixtures' version versionNumber
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = uri(providers.gradleProperty('paraRepo').get())
+                    if (providers.gradleProperty('resolution').get() == 'pom') {
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+            }
+            filter { includeGroup 'cz.auderis.para' }
+        }
+        mavenCentral()
+    }
+    versionCatalogs {
+        libs { from(files('../../../gradle/libs.versions.toml')) }
+    }
+}
+
+rootProject.name = 'para-consumer'
+include 'test-ca'

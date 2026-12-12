@@ -1,0 +1,13 @@
+plugins {
+    id 'para.library'
+}
+
+description = 'Compile-time validation and generation of enum codecs.'
+
+dependencies {
+    implementation project(':para-core')
+    testImplementation project(':para-test')
+    testImplementation libs.jackson.annotations
+    testImplementation libs.jakarta.persistence
+    testAnnotationProcessor project(':para-enum-processor')
+}

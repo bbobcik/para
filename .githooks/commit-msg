@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Rejects a commit message whose subject breaks the house format.
+# Git runs it with the message file; tools/check-repository.sh runs it for each commit in CI.
+set -euo pipefail
+
+main() {
+    local subject
+    subject="$(head -n 1 "$1")"
+
+    if [[ "${subject}" =~ ^(fixup|squash|amend)!\  || "${subject}" =~ ^Merge\  || "${subject}" =~ ^Revert\ \" ]]; then
+        return 0
+    fi
+    if [[ "${subject}" =~ ^[a-z]+(\([^\)]*\))?!?:\  ]]; then
+        echo "commit-msg: '${subject}' uses a Conventional Commit type; write the subject as described in AGENTS.md." >&2
+        return 1
+    fi
+    if [[ ! "${subject}" =~ ^[A-Z] ]]; then
+        echo "commit-msg: '${subject}' must start with a capitalized imperative verb, such as 'Add the import endpoint'." >&2
+        return 1
+    fi
+    if (( ${#subject} > 72 )); then
+        echo "commit-msg: the subject has ${#subject} characters; keep it within 72." >&2
+        return 1
+    fi
+}
+
+main "$@"

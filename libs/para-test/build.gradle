@@ -1,0 +1,15 @@
+plugins {
+    id 'para.library'
+}
+
+description = 'Deterministic test fixtures with optional JUnit and Spring adapters.'
+
+dependencies {
+    compileOnly platform(libs.junit.bom)
+    compileOnly libs.junit.params
+    compileOnly libs.spring.context
+    compileOnly libs.spring.test
+    testImplementation libs.spring.context
+    testImplementation libs.spring.test
+    testImplementation libs.junit.platform.launcher
+}

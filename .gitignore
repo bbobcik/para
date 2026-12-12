@@ -1,0 +1,41 @@
+# Gradle and Java
+.gradle/
+build/
+!**/src/**/build/
+*.class
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+hs_err_pid*
+replay_pid*
+
+# Local configuration, release records and credentials
+.local/
+.machine_env/
+.claude/settings.local.json
+.claude/worktrees/
+.worktrees/
+.env
+.env.*
+!.env.example
+*.local.properties
+local.properties
+*.secret.*
+*.asc
+*.key
+*.gpg
+*.jks
+*.p12
+*.pfx
+*.pem
+candidate.zip
+central.zip
+
+# IntelliJ IDEA and local scratch files
+.idea/
+*.iml
+out/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini

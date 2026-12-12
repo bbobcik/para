@@ -1,0 +1,3 @@
+plugins {
+    id 'cz.auderis.para.pki'
+}

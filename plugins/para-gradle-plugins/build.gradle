@@ -1,0 +1,23 @@
+plugins {
+    id 'groovy'
+    id 'java-gradle-plugin'
+    id 'para.publication'
+}
+
+description = 'Para conventions for Java integration tests.'
+
+// This plugin is entirely Groovy, so the Java documentation task has no input.
+tasks.named('javadocJar', Jar) {
+    from('src/main/documentation')
+}
+
+gradlePlugin {
+    plugins {
+        integrationTests {
+            id = 'cz.auderis.para.integration-tests'
+            displayName = 'Para integration tests'
+            description = 'Adds a JUnit Platform integration test suite to a Java project.'
+            implementationClass = 'cz.auderis.para.gradle.IntegrationTestsPlugin'
+        }
+    }
+}

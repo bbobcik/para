@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Para integration tests</title></head>
+<body>
+<h1>Para integration tests</h1>
+<p>Apply <code>cz.auderis.para.integration-tests</code> in a Java project.
+The plugin applies the Java plugin and creates an <code>integrationTest</code>
+source set and a JUnit Platform test task of the same name.</p>
+<h2>Source layout</h2>
+<p>Place Java tests in <code>src/integrationTest/java</code> and test resources
+in <code>src/integrationTest/resources</code>. Main classes are visible to
+integration tests. Place shared test infrastructure in test fixtures.</p>
+<h2>Dependencies and execution</h2>
+<p>The integration suite inherits the test implementation, runtime-only,
+compile-only and annotation processor dependencies. Supply a JUnit engine
+and the JUnit Platform launcher. Use <code>integrationTestImplementation</code>
+for additional dependencies specific to this suite.</p>
+<p>Run <code>./gradlew integrationTest</code> for this suite alone or
+<code>./gradlew check</code> for full verification.</p>
+</body>
+</html>

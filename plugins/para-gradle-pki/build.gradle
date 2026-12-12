@@ -1,0 +1,34 @@
+plugins {
+    id 'groovy'
+    id 'java-gradle-plugin'
+    id 'para.publication'
+}
+
+description = 'Synthetic certificate fixtures for multi-project Gradle builds.'
+
+gradlePlugin {
+    plugins {
+        pki {
+            id = 'cz.auderis.para.pki'
+            displayName = 'Para synthetic PKI producer'
+            description = 'Generates synthetic certificate fixtures for tests.'
+            implementationClass = 'cz.auderis.para.gradle.PkiPlugin'
+        }
+        pkiFixtures {
+            id = 'cz.auderis.para.pki-fixtures'
+            displayName = 'Para synthetic PKI consumer'
+            description = 'Makes synthetic certificate fixtures available to Gradle test tasks.'
+            implementationClass = 'cz.auderis.para.gradle.PkiFixturesPlugin'
+        }
+    }
+}
+
+// The generator is an internal part of this plugin, with no Gradle API dependency.
+sourceSets.main.java.srcDir(rootProject.file('libs/pki-fixtures/src/main/java'))
+sourceSets.test.java.srcDir(rootProject.file('libs/pki-fixtures/src/test/java'))
+
+dependencies {
+    testImplementation project(':para-test')
+    implementation libs.bcpkix
+    implementation libs.snakeyaml
+}

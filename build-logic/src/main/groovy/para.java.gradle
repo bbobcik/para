@@ -1,0 +1,53 @@
+plugins {
+    id 'java-library'
+    id 'para.code-quality'
+}
+
+group = 'cz.auderis.para'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+def catalog = extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    testImplementation platform(catalog.findLibrary('junit-bom').get())
+    testImplementation catalog.findBundle('unit-tests').get()
+    testRuntimeOnly catalog.findLibrary('junit-platform-launcher').get()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Fixed time zone and locale keep test results independent of the machine.
+    systemProperty 'user.timezone', 'UTC'
+    systemProperty 'user.language', 'en'
+    systemProperty 'user.country', 'US'
+}
+
+// Every Java module carries the house architecture rules, also modules added after the bootstrap.
+sourceSets.test.java.srcDir(rootProject.file('libs/architecture/src/test/java'))
+def architectureTests = sourceSets.test.java.matching { include '**/ArchitectureTest.java' }
+def modulePath = path
+def requireArchitectureTest = tasks.register('requireArchitectureTest') {
+    group = 'verification'
+    description = 'Fails when the module has no ArchitectureTest.'
+    doLast {
+        if (architectureTests.empty) {
+            throw new GradleException("${modulePath} is missing the shared ArchitectureTest from libs/architecture.")
+        }
+    }
+}
+tasks.named('check') { dependsOn requireArchitectureTest }
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

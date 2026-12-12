@@ -1,0 +1,7 @@
+plugins {
+    id 'para.publication'
+}
+
+publishing.publications.register('mavenJava', MavenPublication) {
+    from components.java
+}

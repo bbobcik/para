@@ -1,0 +1,9 @@
+plugins {
+    id 'para.library'
+}
+
+description = 'Opt-in Spring Boot configuration for Para.'
+
+dependencies {
+    api libs.spring.boot.autoconfigure
+}
