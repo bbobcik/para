@@ -1,0 +1,20 @@
+plugins {
+    id 'java'
+}
+
+dependencies {
+    implementation project(':')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    options.compilerArgs.addAll(['-Xlint:all,-processing,-serial', '-Werror'])
+}
+
+tasks.register('runConsumer', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'downstream.Consumer'
+}
+
+tasks.named('check') {
+    dependsOn 'runConsumer'
+}

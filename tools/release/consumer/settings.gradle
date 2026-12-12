@@ -48,4 +48,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = 'para-consumer'
-include 'test-ca'
+include 'test-ca', 'downstream'

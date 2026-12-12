@@ -1,10 +1,12 @@
 plugins {
+    id 'java-library'
     id 'cz.auderis.para.integration-tests'
     id 'cz.auderis.para.pki-fixtures'
 }
 
 dependencies {
-    implementation "cz.auderis.para:para-core:${paraVersion}"
+    compileOnlyApi "cz.auderis.para:para-core:${paraVersion}"
+    integrationTestImplementation "cz.auderis.para:para-core:${paraVersion}"
     annotationProcessor "cz.auderis.para:para-enum-processor:${paraVersion}"
     testImplementation "cz.auderis.para:para-test:${paraVersion}"
     testImplementation "cz.auderis.para:para-spring:${paraVersion}"
@@ -13,6 +15,14 @@ dependencies {
     testImplementation libs.assertj.core
     testRuntimeOnly libs.junit.platform.launcher
     pkiTestFixtures project(path: ':test-ca', configuration: 'pkiFixtures')
+}
+
+tasks.named('compileTestJava', JavaCompile) {
+    options.compilerArgs.addAll(['-Xlint:all,-processing,-serial', '-Werror'])
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 tasks.named('integrationTest', Test) {

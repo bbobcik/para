@@ -6,16 +6,25 @@ The examples below are independent.
 
 ## Set up the processor
 
-After [configuring the local repository](../README.md#try-para-locally), use the same version for the annotations and the processor.
+Use [Maven Central](../README.md#use-para-from-maven-central) and match the annotation and processor versions.
+For a library that exposes annotated enums, apply the Gradle `java-library` plugin.
 
 ```groovy
 dependencies {
-    compileOnly 'cz.auderis.para:para-core:1.0.0'
-    annotationProcessor 'cz.auderis.para:para-enum-processor:1.0.0'
+    compileOnlyApi 'cz.auderis.para:para-core:1.0.1'
+    annotationProcessor 'cz.auderis.para:para-enum-processor:1.0.1'
 }
 ```
 
-Use `implementation` for `para-core` if you also call its runtime utilities.
+The compiler retains `@CodedEnum` and `@Code` in class files.
+When javac reads an annotated enum, it may warn about missing annotation methods such as `Code.storage()` if the annotation types are absent.
+With `-Werror` these warnings fail compilation.
+The `compileOnlyApi` dependency supplies those types to the library’s tests and downstream Gradle projects without putting them on the runtime classpath.
+Keep the processor on the declaring project's `annotationProcessor` path.
+
+In an application, use `compileOnly` for `para-core` and add `testCompileOnly` at the same version if tests compile against annotated enums.
+Consumers that resolve only Maven POMs may also need to declare the annotation dependency explicitly.
+Use `implementation` if the application calls Para utilities at runtime.
 
 ## Storage codes and external names
 

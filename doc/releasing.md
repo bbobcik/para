@@ -9,7 +9,7 @@ The maintainer signs and publishes it locally.
 Use JDK 25, PowerShell 7.4 or newer and GnuPG 2.4 or newer with `gpg` and `gpgconf` on PATH.
 Run the examples from the repository root.
 The rehearsal uses the release version in `gradle.properties`.
-When working on a snapshot, supply the intended release version as a local override such as `'-Pversion=1.0.0'`.
+When working on a snapshot, supply the intended release version as a local override such as `'-Pversion=1.0.1'`.
 
 ```powershell
 .\gradlew.bat verifyReleaseReadiness --configuration-cache-problems=fail
@@ -19,6 +19,8 @@ pwsh -NoProfile -File tools/release/Test-Release.ps1 build/release/candidate.zip
 The Gradle task recreates `build/release`, runs the module builds and publishes into a disposable file repository.
 The [consumer](../tools/release/consumer/build.gradle) resolves all Para groups exclusively from that repository.
 It exercises generated enum codecs, Spring, JUnit and all three plugin IDs twice, including a POM-only pass.
+The library’s tests and a downstream Java project compile against the annotated enum with warnings treated as errors.
+The downstream program also checks that the generated codec runs without `para-core`.
 The rehearsal creates a temporary signing key, verifies every signature and exercises Portal success and failure responses offline.
 The live deployment command rejects local candidates.
 Keep signed output outside `build/`.
@@ -48,6 +50,7 @@ Use the normal GnuPG agent for signing.
 Keep the Portal token unset during preparation.
 
 ```powershell
+Set-StrictMode -Version Latest
 $dir = ".local/para-$version-$commit"
 java tools/release/Candidate.java prepare $dir $version $commit .local/candidate.zip $candidateHash $fingerprint
 ```
