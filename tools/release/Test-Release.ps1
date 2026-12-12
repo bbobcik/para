@@ -51,6 +51,10 @@ try {
         throw 'Rehearse with a local candidate only.'
     }
     $version = $Matches[1]
+    $diagnostic = java "$PSScriptRoot/Candidate.java" prepare $prepared $version local $Candidate 2>&1
+    if ($LASTEXITCODE -ne 2 -or "$diagnostic" -notlike '*<candidate-sha256> <fingerprint>*' -or (Test-Path $prepared)) {
+        throw 'Incomplete signing arguments must print usage before creating the output directory.'
+    }
     gpg --no-options --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'Para test <test@example.invalid>' ed25519 sign 1d
     if ($LASTEXITCODE) { throw 'Disposable key generation failed.' }
     $keys = gpg --no-options --batch --with-colons --list-secret-keys

@@ -55,12 +55,22 @@ final class Candidate {
 
     static void main(String[] args) throws Exception {
         require(Runtime.version().feature() == 25, "Use JDK 25");
+        final boolean freeze = args.length == 4 && "freeze".equals(args[0]);
+        final boolean prepare = args.length == 7 && "prepare".equals(args[0]);
+        if (!freeze && !prepare) {
+            System.err.println("""
+                    Usage:
+                      java tools/release/Candidate.java freeze <directory> <version> <commit>
+                      java tools/release/Candidate.java prepare <directory> <version> <commit> <candidate.zip> <candidate-sha256> <fingerprint>
+                    """);
+            System.exit(2);
+        }
         final var candidate = new Candidate(args[2], args[3]);
         final Path directory = Path.of(args[1]);
-        switch (args[0]) {
-            case "freeze" -> candidate.freeze(directory);
-            case "prepare" -> candidate.prepare(directory, Path.of(args[4]), args[5], args[6]);
-            default -> throw new IllegalArgumentException("Expected freeze or prepare");
+        if (freeze) {
+            candidate.freeze(directory);
+        } else {
+            candidate.prepare(directory, Path.of(args[4]), args[5], args[6]);
         }
     }
 
