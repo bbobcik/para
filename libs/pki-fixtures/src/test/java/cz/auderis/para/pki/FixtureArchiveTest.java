@@ -9,7 +9,9 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.security.cert.Certificate;
+import java.util.HexFormat;
 import java.util.zip.ZipFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +52,11 @@ class FixtureArchiveTest {
             final KeyStore server = load(zip, "localhost");
             final KeyStore trust = load(zip, "trust");
             final Certificate[] chain = server.getCertificateChain("localhost");
+            // Captured from the unmodified 1.0.0 generator for this exact recipe.
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            final byte[] fingerprint = digest.digest(chain[0].getEncoded());
+            assertThat(HexFormat.of().formatHex(fingerprint))
+                    .isEqualTo("0e7b5102563a007638d50b767f30122a3ebb0c251e5f311c97b0f40c00de0f39");
             assertThat(chain).hasSize(3);
             chain[0].verify(chain[1].getPublicKey());
             chain[1].verify(chain[2].getPublicKey());

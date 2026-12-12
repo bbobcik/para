@@ -47,6 +47,20 @@ Use one producer per set of synthetic identities.
 Consumers receive the archive through a Gradle project dependency.
 Generated stores are test inputs and must stay out of application resources and publications.
 
+The fixture recipe selects one algorithm for the root, intermediate and all leaves.
+An RSA recipe selects a single certificate signature digest and default key size.
+A leaf may override its key size independently so tests can model peers with different requirements under one issuer.
+This keeps a replacement chain independent of the old signing algorithm.
+The original list syntax defaults to Ed25519 for compatibility and structured identities require an explicit choice.
+The [certificate guide](gradle-plugins.md#choosing-an-algorithm) describes rotation and compatibility checks.
+
+Only the synthetic generator writes the outgoing ZIP.
+It serializes generated entries directly and accepts no imports or user-selected output paths.
+The producer also registers a separate untracked task for local store conversion.
+It reads local settings only during execution and creates a new directory outside the checkout.
+It has no outgoing artifact and no dependency relationship with packaging or tests.
+Keep deployment policy, provider-specific profiles and private inputs in the consuming system.
+
 ## Build layout
 
 [Settings](../settings.gradle) maps flat Gradle project names to directories under `libs/` and `plugins/`.

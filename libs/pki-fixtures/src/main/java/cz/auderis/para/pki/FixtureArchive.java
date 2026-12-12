@@ -3,15 +3,10 @@ package cz.auderis.para.pki;
 import org.bouncycastle.operator.OperatorCreationException;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
-import java.security.KeyStore;
-import java.security.cert.X509Certificate;
-import java.util.Base64;
 import java.util.Objects;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -19,29 +14,59 @@ import java.util.zip.ZipOutputStream;
  * tests. The archive is intended for use by the Para PKI Gradle plugin.
  *
  * <p>The UTF-8 YAML recipe consists of a public seed and a nonempty
- * sequence of unique identity names. For example:
+ * sequence of unique identities. A simple list retains the Ed25519
+ * behavior of version 1.0.0.
  * <pre>{@code
  * seed: public-demo
  * identities: [localhost, client]
  * }</pre>
  *
+ * <p>Since 1.0.1, a recipe can specify {@code algorithm} as {@code RSA}
+ * or {@code Ed25519} for the entire chain. For example, the following
+ * creates a signing key and a TLS server with a DNS name and an IP address.
+ * The additional formats supply JKS copies of the stores, public leaf
+ * certificates in PEM and Base64 copies of the PKCS#12 bytes.
+ * <pre>{@code
+ * seed: example
+ * algorithm: RSA
+ * rsaBits: 3072
+ * rsaDigest: SHA-384
+ * formats: [JKS, PEM, BASE64]
+ * identities:
+ *   - {name: sender, purpose: signing, rsaBits: 2048}
+ *   - {name: service, purpose: server, hosts: [localhost, 127.0.0.1]}
+ * }</pre>
+ * <p>RSA defaults to 3072 bits and SHA-256. The optional {@code rsaBits}
+ * accepts integers divisible by eight from 2048 through 8192. A profile
+ * can override this size for its own key. The recipe-wide {@code rsaDigest}
+ * selects SHA-256, SHA-384 or SHA-512 for certificate signatures.
+ * The application chooses its own message signature algorithm.
+ * Neither RSA setting is valid with Ed25519.
+ *
+ * <p>Use {@code client} for a TLS client. A server defaults to its
+ * identity name as its sole DNS name. Only servers accept {@code hosts}.
+ * Set {@code validity} to {@code expired} or {@code future} to exercise
+ * rejection at a reference date between 2026 and 2043 inclusive.
+ * The default is {@code normal}, valid from 2025 to 2045.
+ *
  * <p>Each name is a lowercase DNS label beginning with a letter.
  * The names {@code root}, {@code intermediate} and {@code trust} are
- * reserved. Each identity is stored in a PKCS#12 file under its own name,
+ * reserved. Set {@code certificateOnly: true} on a profile to emit only
+ * its public leaf certificate in PEM, independent of the formats list.
+ * Otherwise each identity is stored in a PKCS#12 file under its own name,
  * with its private key and the certificate chain from leaf to root.
  * The archive also contains a public-only {@code trust.p12} store and the
  * root certificate in {@code root.pem}.
  *
  * <p>The key material is intentionally reproducible from public inputs.
  * The store password is {@code fixture}. Never use the keys to identify
- * real systems. Repeated generation may produce different container bytes
+ * real systems. RSA reproducibility requires a fixed JDK and provider.
+ * Repeated generation may produce different container bytes
  * even when the encoded certificates are identical.
  *
  * @since 1.0.0
  */
 public final class FixtureArchive {
-
-    private static final String PASSWORD = "fixture";
 
     private FixtureArchive() {
     }
@@ -67,45 +92,20 @@ public final class FixtureArchive {
         Objects.requireNonNull(archive, "archive");
         final FixtureRecipe config = FixtureRecipe.read(Objects.requireNonNull(recipe, "recipe"));
         try {
-            final FixtureIdentity root = FixtureIdentity.root(config.seed());
-            final FixtureIdentity issuer = root.child(config.seed(), "intermediate", 2, true);
+            final FixtureIdentity root = FixtureIdentity.root(config);
+            final FixtureProfile intermediate = FixtureProfile.authority("intermediate", config.algorithm());
+            final FixtureIdentity issuer = root.child(config, intermediate, 2);
             try (var zip = new ZipOutputStream(Files.newOutputStream(archive))) {
-                final KeyStore trust = emptyStore();
-                trust.setCertificateEntry("root", root.certificate());
-                store(zip, "trust", trust);
-                final byte[] encoded = root.certificate().getEncoded();
-                final Base64.Encoder encoder = Base64.getMimeEncoder(64, new byte[] {'\n'});
-                final String pem = "-----BEGIN CERTIFICATE-----\n" + encoder.encodeToString(encoded)
-                        + "\n-----END CERTIFICATE-----\n";
-                final var entry = new ZipEntry("root.pem");
-                zip.putNextEntry(entry);
-                zip.write(pem.getBytes(StandardCharsets.US_ASCII));
-                zip.closeEntry();
+                final var output = new FixtureOutput(zip, config.formats());
+                output.trust(root.certificate());
                 int serial = 3;
-                for (final String name : config.identities()) {
-                    final FixtureIdentity leaf = issuer.child(config.seed(), name, serial++, false);
-                    final KeyStore identity = emptyStore();
-                    final X509Certificate[] chain = {leaf.certificate(), issuer.certificate(), root.certificate()};
-                    identity.setKeyEntry(name, leaf.key(), PASSWORD.toCharArray(), chain);
-                    store(zip, name, identity);
+                for (final FixtureProfile profile : config.identities()) {
+                    final FixtureIdentity leaf = issuer.child(config, profile, serial++);
+                    output.identity(profile, leaf, issuer.certificate(), root.certificate());
                 }
             }
         } catch (OperatorCreationException failure) {
             throw new GeneralSecurityException("Cannot create synthetic certificate signer", failure);
         }
-    }
-
-    private static KeyStore emptyStore() throws GeneralSecurityException, IOException {
-        final KeyStore store = KeyStore.getInstance("PKCS12");
-        store.load(null, null);
-        return store;
-    }
-
-    private static void store(ZipOutputStream zip, String name, KeyStore store)
-            throws IOException, GeneralSecurityException {
-        final var entry = new ZipEntry(name + ".p12");
-        zip.putNextEntry(entry);
-        store.store(zip, PASSWORD.toCharArray());
-        zip.closeEntry();
     }
 }

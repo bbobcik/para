@@ -13,6 +13,12 @@ abstract class PkiPlugin implements Plugin<Project> {
     @Override
     void apply(Project project) {
         project.with {
+            def checkoutRoot = project.rootProject.layout.projectDirectory
+            tasks.register('assembleLocalPki', AssembleLocalPki) {
+                description = 'Repackages a local identity outside the checkout on explicit invocation.'
+                checkout.set(checkoutRoot)
+            }
+
             def fixtures = tasks.register('packagePkiFixtures', PackagePkiFixtures) {
                 group = 'verification'
                 description = 'Builds a ZIP containing synthetic test identities and a truststore.'
